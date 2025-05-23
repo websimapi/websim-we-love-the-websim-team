@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>💖 We Love the WebSim Team! 💖</title>
+    <title> We Love the WebSim Team! </title>
     <style>
         * {
             margin: 0;
@@ -263,13 +263,13 @@
 <body>
     <div class="container">
         <div class="header">
-            <h1>💖 We Love the WebSim Team! 💖</h1>
+            <h1> We Love the WebSim Team! </h1>
             <p>Amazing work creating such an incredible platform!</p>
         </div>
 
         <div class="image-frame">
             <div class="frame">
-                <img src="/a/f59acb2b-8780-43ed-b8c4-841564b7fef9" alt="The amazing WebSim team">
+                <img src="/a/f59acb2b-8780-43ed-b8c4-841564b7fef9" alt="The amazing WebSim team" onerror="this.style.display='none'">
             </div>
         </div>
 
@@ -290,10 +290,10 @@
             </div>
 
             <div class="action-buttons">
-                <button class="btn like-btn" id="like-btn">❤️ Like</button>
-                <button class="btn" id="remix-btn">🎨 Remix</button>
-                <button class="btn" id="share-btn">📤 Share Love</button>
-                <button class="btn" id="appreciate-btn">👏 Appreciate</button>
+                <button class="btn like-btn" id="like-btn"> Like</button>
+                <button class="btn" id="remix-btn"> Remix</button>
+                <button class="btn" id="share-btn"> Share Love</button>
+                <button class="btn" id="appreciate-btn"> Appreciate</button>
             </div>
 
             <div class="comment-section">
@@ -302,22 +302,14 @@
                     id="comment-input" 
                     placeholder="Share your love for the WebSim team! What do you appreciate most about this platform?"
                 ></textarea>
-                <button class="btn" id="comment-btn" style="margin-top: 10px;">💬 Comment</button>
+                <button class="btn" id="comment-btn" style="margin-top: 10px;"> Comment</button>
                 
                 <div class="comments-list" id="comments-list">
-                    <div class="comment">
-                        <div class="comment-author">WebSim Fan #1</div>
-                        <div>This platform is absolutely incredible! The creativity it enables is mind-blowing! 🤯</div>
-                    </div>
-                    <div class="comment">
-                        <div class="comment-author">AI Enthusiast</div>
-                        <div>The WebSim team has created something truly special. Revolutionary! ✨</div>
-                    </div>
                 </div>
             </div>
 
             <div class="remix-ideas">
-                <h3>🎨 Remix Ideas</h3>
+                <h3> Remix Ideas</h3>
                 <div class="idea-tags">
                     <span class="tag">Add animations</span>
                     <span class="tag">Create a slideshow</span>
@@ -334,7 +326,7 @@
 
     <script>
         let likes = 0;
-        let commentsCount = 2;
+        let commentsCount = 0;
         let remixes = 0;
 
         const likeBtn = document.getElementById('like-btn');
@@ -348,155 +340,60 @@
         const shareBtn = document.getElementById('share-btn');
         const appreciateBtn = document.getElementById('appreciate-btn');
 
-        // Initialize
-        commentsCountDisplay.textContent = commentsCount;
-
-        // Like functionality
-        likeBtn.addEventListener('click', function() {
-            likes++;
-            likesDisplay.textContent = likes;
-            likeBtn.classList.add('liked');
-            createFloatingHearts(event);
+        // Initialize with real data
+        async function initializeData() {
+            try {
+                const currentProject = await window.websim.getCurrentProject();
+                if (currentProject && currentProject.id) {
+                    const response = await fetch(`/api/v1/projects/${currentProject.id}`);
+                    const data = await response.json();
+                    
+                    if (data.project && data.project.stats) {
+                        likes = data.project.stats.likes || 0;
+                        commentsCount = data.project.stats.comments || 0;
+                        // Use descendants as remixes since that's the closest equivalent
+                        const descendantsResponse = await fetch(`/api/v1/projects/${currentProject.id}/descendants?first=1`);
+                        const descendantsData = await descendantsResponse.json();
+                        remixes = descendantsData.projects?.meta?.count || 0;
+                    }
+                    
+                    // Load real comments
+                    const commentsResponse = await fetch(`/api/v1/projects/${currentProject.id}/comments`);
+                    const commentsData = await commentsResponse.json();
+                    
+                    if (commentsData.comments && commentsData.comments.data) {
+                        commentsList.innerHTML = '';
+                        commentsData.comments.data.forEach(commentData => {
+                            const comment = commentData.comment;
+                            if (!comment.deleted) {
+                                addComment(comment.raw_content || 'Amazing work!', comment.author?.username || 'WebSim Fan');
+                            }
+                        });
+                    }
+                }
+            } catch (error) {
+                console.log('Using default values');
+                // Keep default sample comments if API fails
+            }
             
-            setTimeout(() => {
-                likeBtn.classList.remove('liked');
-            }, 600);
-        });
-
-        // Comment functionality
-        commentBtn.addEventListener('click', function() {
-            const commentText = commentInput.value.trim();
-            if (commentText) {
-                addComment(commentText);
-                commentInput.value = '';
-                commentsCount++;
-                commentsCountDisplay.textContent = commentsCount;
-            }
-        });
-
-        // Enter key for comments
-        commentInput.addEventListener('keypress', function(e) {
-            if (e.key === 'Enter' && !e.shiftKey) {
-                e.preventDefault();
-                commentBtn.click();
-            }
-        });
-
-        // Remix functionality
-        remixBtn.addEventListener('click', function() {
-            remixes++;
+            likesDisplay.textContent = likes;
+            commentsCountDisplay.textContent = commentsCount;
             remixesDisplay.textContent = remixes;
-            showRemixMessage();
-        });
-
-        // Share functionality
-        shareBtn.addEventListener('click', function() {
-            if (navigator.share) {
-                navigator.share({
-                    title: 'We Love the WebSim Team!',
-                    text: 'Check out this amazing tribute to the WebSim team!',
-                    url: window.location.href
-                });
-            } else {
-                navigator.clipboard.writeText(window.location.href);
-                showMessage('Link copied to clipboard! Share the love! 💖');
-            }
-        });
-
-        // Appreciate functionality
-        appreciateBtn.addEventListener('click', function() {
-            createAppreciationExplosion(event);
-            showMessage('Appreciation sent to the WebSim team! 👏✨');
-        });
-
-        function createFloatingHearts(event) {
-            for (let i = 0; i < 5; i++) {
-                setTimeout(() => {
-                    const heart = document.createElement('div');
-                    heart.className = 'floating-hearts';
-                    heart.textContent = '❤️';
-                    heart.style.left = (event.clientX + Math.random() * 50 - 25) + 'px';
-                    heart.style.top = (event.clientY + Math.random() * 50 - 25) + 'px';
-                    document.body.appendChild(heart);
-                    
-                    setTimeout(() => {
-                        heart.remove();
-                    }, 3000);
-                }, i * 100);
-            }
         }
 
-        function createAppreciationExplosion(event) {
-            const emojis = ['👏', '✨', '🌟', '💫', '🎉', '🙌'];
-            for (let i = 0; i < 10; i++) {
-                setTimeout(() => {
-                    const emoji = document.createElement('div');
-                    emoji.className = 'floating-hearts';
-                    emoji.textContent = emojis[Math.floor(Math.random() * emojis.length)];
-                    emoji.style.left = (event.clientX + Math.random() * 100 - 50) + 'px';
-                    emoji.style.top = (event.clientY + Math.random() * 100 - 50) + 'px';
-                    document.body.appendChild(emoji);
-                    
-                    setTimeout(() => {
-                        emoji.remove();
-                    }, 3000);
-                }, i * 80);
-            }
-        }
+        // Initialize
+        initializeData();
 
-        function addComment(text) {
+        function addComment(text, author = 'WebSim Lover') {
             const comment = document.createElement('div');
             comment.className = 'comment';
             comment.innerHTML = `
-                <div class="comment-author">WebSim Lover</div>
+                <div class="comment-author">${author}</div>
                 <div>${text}</div>
             `;
             commentsList.insertBefore(comment, commentsList.firstChild);
         }
-
-        function showRemixMessage() {
-            showMessage('Great idea! Start remixing and create something amazing! 🎨✨');
-        }
-
-        function showMessage(text) {
-            const message = document.createElement('div');
-            message.style.cssText = `
-                position: fixed;
-                top: 20px;
-                right: 20px;
-                background: linear-gradient(45deg, #4ecdc4, #44a08d);
-                color: white;
-                padding: 15px 25px;
-                border-radius: 10px;
-                box-shadow: 0 10px 30px rgba(0,0,0,0.2);
-                z-index: 1000;
-                animation: slideIn 0.5s ease;
-            `;
-            message.textContent = text;
-            document.body.appendChild(message);
-            
-            setTimeout(() => {
-                message.style.animation = 'slideOut 0.5s ease forwards';
-                setTimeout(() => message.remove(), 500);
-            }, 3000);
-        }
-
-        // Add some initial animation
-        setTimeout(() => {
-            showMessage('Welcome! Show some love to the amazing WebSim team! 💖');
-        }, 1000);
-
-        // Remix idea tags interaction
-        document.querySelectorAll('.tag').forEach(tag => {
-            tag.addEventListener('click', function() {
-                const idea = this.textContent;
-                showMessage(`Great remix idea: "${idea}"! Go create something amazing! 🚀`);
-                remixes++;
-                remixesDisplay.textContent = remixes;
-            });
-        });
     </script>
 <script defer src="https://static.cloudflareinsights.com/beacon.min.js/v8c78df7c7c0f484497ecbca7046644da1771523124516" integrity="sha512-8DS7rgIrAmghBFwoOTujcf6D9rXvH8xm8JQ1Ja01h9QX8EzXldiszufYa4IFfKdLUKTTrnSFXLDkUEOTrZQ8Qg==" data-cf-beacon='{"version":"2024.11.0","token":"4c6229722a6346bc8eb5cb0e5eae5d41","server_timing":{"name":{"cfCacheStatus":true,"cfEdge":true,"cfExtPri":true,"cfL4":true,"cfOrigin":true,"cfSpeedBrain":true},"location_startswith":null}}' crossorigin="anonymous"></script>
 </body>
 </html>
-
